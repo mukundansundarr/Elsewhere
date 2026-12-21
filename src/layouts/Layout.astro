@@ -1,0 +1,220 @@
+---
+import { site } from '../config';
+interface Props {
+  title?: string;
+  transparentNav?: boolean;
+}
+const { title = site.name, transparentNav = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={site.tagline} />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class:list={['nav', { 'nav--transparent': transparentNav, 'nav--home': transparentNav }]} id="nav">
+      <a class="nav__brand" href="/">{site.name}</a>
+      <nav class="nav__links">
+        <a href="/#albums">Archives</a>
+        <a href="/#about">About</a>
+      </nav>
+    </header>
+
+    <slot />
+
+    <footer class="footer">
+      <span>© {new Date().getFullYear()} {site.name}</span>
+      <span>
+        {site.instagram && <a href={site.instagram} rel="noopener">Instagram</a>}
+        {site.email && <a href={`mailto:${site.email}`}>Email</a>}
+      </span>
+    </footer>
+
+    <script>
+      // Nav turns solid after scrolling past the hero
+      const nav = document.getElementById('nav');
+      const hero = document.querySelector<HTMLElement>('.hero');
+      const onScroll = () => {
+        const navHeight = nav?.getBoundingClientRect().height ?? 0;
+        const pastHero = hero ? hero.getBoundingClientRect().bottom <= navHeight : window.scrollY > 40;
+        nav?.classList.toggle('nav--solid', pastHero);
+        nav?.classList.toggle('nav--past-hero', Boolean(hero && pastHero));
+      };
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // Fade-in on scroll
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.12 }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #0e0e0d;
+    --bg-soft: #161615;
+    --text: #ecebe7;
+    --muted: #8f8d87;
+    --line: rgba(236, 235, 231, 0.14);
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+    --pad: clamp(1.25rem, 4vw, 3.5rem);
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+  }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: var(--bg);
+    font-family: var(--sans);
+    font-weight: 300;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Nav */
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.4rem var(--pad);
+    transition: background 0.4s, backdrop-filter 0.4s;
+    background: rgba(14, 14, 13, 0.85);
+    backdrop-filter: blur(10px);
+  }
+  .nav--transparent:not(.nav--solid) {
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .nav--home.nav--past-hero {
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .nav--home::before {
+    content: '';
+    position: absolute;
+    inset: -0.75rem 0 -1rem;
+    z-index: 0;
+    background: rgba(14, 14, 13, 0.3);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1s ease-in-out;
+  }
+  .nav--home.nav--past-hero::before {
+    opacity: 1;
+  }
+  .nav__brand {
+    position: relative;
+    z-index: 1;
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    transition: opacity 1s ease-in-out, visibility 1s ease-in-out;
+  }
+  .nav--home:not(.nav--past-hero) .nav__brand {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .nav__links {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 2rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .nav__links a {
+    opacity: 0.75;
+    transition: opacity 0.3s;
+  }
+  .nav__links a:hover {
+    opacity: 1;
+  }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 3rem var(--pad);
+    border-top: 1px solid var(--line);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .footer a {
+    margin-left: 1.5rem;
+  }
+  .footer a:hover {
+    color: var(--text);
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    html {
+      scroll-behavior: auto;
+    }
+  }
+</style>
